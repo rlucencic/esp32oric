@@ -352,7 +352,8 @@ bash -c '. ~/.espressif/tools/activate_idf_v5.5.6.sh >/dev/null 2>&1; idf.py bui
   `oric_type()` (CTRL-T, SHIFT-8, SHIFT-=: the modifier a frame early); F12
   and Pause the NMI button.
 - **Console**: `k <n>` taps matrix key n (row * 8 + column, decimal),
-  `K <n> <0|1>`, `T <text>` (`\n` RETURN; ~6 frames a character), `N` the
+  `K <n> <0|1>`, `T <text>` (`\n` RETURN; ~6 frames a character, after
+  what's still being typed), `N` the
   NMI button, `W` rewinds the tape. `i` (the tool's `info`): frames,
   registers, text/hires, 50/60 Hz, the tape's position, motor, playing,
   the Microdisc (on/off, its control register, the WD1793's command and
@@ -519,8 +520,7 @@ bash -c '. ~/.espressif/tools/activate_idf_v5.5.6.sh >/dev/null 2>&1; idf.py bui
   <rom> [frames] [out.ppm]` (~0.1 ms a frame). Environment: `ORIC_MODEL=1`
   (an Oric-1: give `basic10.rom`), `ORIC_TEXT=1` (the text screen as
   characters at the end), `ORIC_TYPE=<frame>:<text>|...` (`\n` RETURN;
-  `oric_type()` drops text given while the last is still being typed: ~6
-  frames a character), `ORIC_KEYS=<frame>:<key>:<0|1>;...`, `ORIC_NMI=
+  ~6 frames a character, after what's still being typed), `ORIC_KEYS=<frame>:<key>:<0|1>;...`, `ORIC_NMI=
   <frame>`, `ORIC_WAV=<file>`, `ORIC_SHOTS=<n>`, `ORIC_LOG=<n>` (with
   `ORIC_AY=1` the AY's registers, `ORIC_ZP`), `ORIC_STOP=<pc>[:<frame>]`,
   `ORIC_TRACE=<pc>:<n>`, `ORIC_WATCH=<addr>[:<frame>]` (any RAM address:

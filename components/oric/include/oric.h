@@ -79,7 +79,11 @@ enum {
 };
 void oric_key(int key, bool down);      /* from any task */
 void oric_keys_down(uint8_t rows[8]);   /* the keys down now: a row's columns a byte */
-bool oric_type(const char *text);       /* \n is RETURN; false while still typing */
+/* Type text (\n is RETURN) after what's still being typed; false if it
+ * didn't all fit (1024 characters waiting at most)
+ */
+bool oric_type(const char *text);
+bool oric_typing(void);                 /* a key of typed text still to come */
 
 /* ---- Cassette: TAP files ----
  *

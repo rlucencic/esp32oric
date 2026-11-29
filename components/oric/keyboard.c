@@ -35,8 +35,12 @@ typedef struct {
 
 static volatile uint8_t s_matrix[8];    /* the board's keys: a row's columns, 1 down */
 static uint8_t s_typed[8];              /* typed keys down, the emulation task's */
-static char s_text[256];
-static int s_pos, s_len;
+/* The text to type: oric_type() adds at s_in, the emulation types from
+ * s_out (counts that run on)
+ */
+#define TEXT_MAX        1024            /* power of two */
+static char s_text[TEXT_MAX];
+static uint32_t s_in, s_out;
 static int s_t;                         /* frames into the character being typed */
 static int s_lead;                      /* 1: its modifier went down a frame before it */
 static typed_t s_char;
@@ -236,7 +240,8 @@ void oric_keyboard_reset(void)
     build_map();
     s_input = find_basic_input();
     memset(s_typed, 0, sizeof(s_typed));
-    s_pos = s_len = s_t = 0;
+    __atomic_store_n(&s_out, __atomic_load_n(&s_in, __ATOMIC_ACQUIRE), __ATOMIC_RELEASE);
+    s_t = 0;
     s_after_return = 0;
 }
 
@@ -254,19 +259,23 @@ static bool basic_waits(void)
 
 bool oric_type(const char *text)
 {
-    if (s_pos < s_len) {
-        return false;                   /* still typing the last one */
+    uint32_t in = s_in;
+    for (; *text && in - __atomic_load_n(&s_out, __ATOMIC_ACQUIRE) < TEXT_MAX; text++) {
+        s_text[in++ % TEXT_MAX] = *text;
     }
-    size_t n = strlen(text);
-    if (n >= sizeof(s_text)) {
-        n = sizeof(s_text) - 1;
-    }
-    s_len = 0;
-    memcpy(s_text, text, n);
-    s_pos = 0;
-    s_t = 0;
-    s_len = n;
-    return true;
+    __atomic_store_n(&s_in, in, __ATOMIC_RELEASE);
+    return *text == 0;
+}
+
+bool oric_typing(void)
+{
+    return __atomic_load_n(&s_in, __ATOMIC_ACQUIRE) != __atomic_load_n(&s_out, __ATOMIC_ACQUIRE);
+}
+
+/* A character done: the next */
+static void next_char(void)
+{
+    __atomic_store_n(&s_out, s_out + 1, __ATOMIC_RELEASE);
 }
 
 /* Once a frame, in the emulation task. A character's SHIFT or CTRL goes
@@ -276,7 +285,8 @@ bool oric_type(const char *text)
  */
 void oric_keyboard_frame(void)
 {
-    if (s_pos >= s_len) {
+    uint32_t in = __atomic_load_n(&s_in, __ATOMIC_ACQUIRE);
+    if (s_out == in) {
         return;
     }
     if (s_after_return) {
@@ -287,10 +297,10 @@ void oric_keyboard_frame(void)
         s_after_return = 0;
     }
     if (s_t == 0) {
-        while (s_pos < s_len && !for_char(s_text[s_pos], &s_char)) {
-            s_pos++;                    /* nothing types it */
+        while (s_out != in && !for_char(s_text[s_out % TEXT_MAX], &s_char)) {
+            next_char();                /* nothing types it */
         }
-        if (s_pos >= s_len) {
+        if (s_out == in) {
             return;
         }
         s_lead = s_char.how != PLAIN;
@@ -311,7 +321,7 @@ void oric_keyboard_frame(void)
         if (s_char.key == ORIC_KEY_RETURN) {
             s_after_return = 1;
         }
-        s_pos++;
+        next_char();
     }
 }
 
