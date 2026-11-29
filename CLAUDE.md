@@ -25,8 +25,10 @@ original disks booting on the host, Sedoric on the Tab5). Next: `TODO.md`.
 The board side (tasks, LCD, touch, SD, WiFi, BLE, setup screen, web page,
 console) and the 6502 core (`m6502`) are the shared library in
 `../esp32emu`; its CLAUDE.md has the runtime and the board-level lessons.
-Changes there need all its projects built. An SDL desktop sibling
-(`sdloric`) is planned: keep `components/oric` platform independent.
+Changes there need all its projects built. The SDL desktop sibling
+(`../sdloric`, on `../sdlemu`) compiles `components/oric` too: keep it
+platform independent, and build it there (the Pi's GCC 15 warns where the
+boards' 14 doesn't).
 
 The machine is our own (MIT), written from the Oric's documentation (the
 Atmos manual, the Oric Advanced User Guide, the service manual, the
