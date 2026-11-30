@@ -121,6 +121,7 @@ bash -c '. ~/.espressif/tools/activate_idf_v5.5.6.sh >/dev/null 2>&1; idf.py bui
 | `tools/tapesmoke.py` | Every TAP in a folder through the host build (CLOAD"", fast or real time, keys typed): a summary (errors on the screen, a JAM, still or dark pictures), contact sheets of pictures over time |
 | `tools/loadertap.py` | A test tape whose loader reads CB1 itself (the ROM's routines copied to RAM) |
 | `tools/mkdisk.py` | A test disk the EPROM boots: its SYSTEM.DOS (a small 6502 assembler inside) runs the WD1793's commands and leaves their results at $0800 and on the screen; `--check` the tracks it wrote |
+| `tools/setuppause.py` | The setup screen opened and closed on the Tab5 while a tape loads in real time and while Sedoric saves and loads (the console and the web API): the machine still behind it, on after Back, the image the host's |
 | `tools/replay.py`, `tools/replays.json` | A few of the original-software run's titles as a suite (both BASIC ROMs, pictures at fixed frames and the run's facts against recorded references): `record`, `check` |
 | `tools/disksmoke.py` | Every MFM_DISK image in a folder booted through the host build with a Microdisc: commands, errors, pictures, a contact sheet |
 | `docs/oric-hardware.md` | The hardware research: memory map, VIA, AY, ULA and display, keyboard and NMI, cassette and TAP, Microdisc and MFM_DISK, reset; sources |
@@ -462,6 +463,34 @@ bash -c '. ~/.espressif/tools/activate_idf_v5.5.6.sh >/dev/null 2>&1; idf.py bui
 
 ## Testing
 
+- **The setup screen while media are busy** (Tab5, 2026-11-30,
+  `tools/setuppause.py`). The setup corner pauses the machine between
+  frames and Back resumes it.
+  - Before Start, `/api/status` answered "setup" three times (no rows
+    yet, the three drives).
+  - Cobra in real time, the setup screen up 60, 150 and 250 s into the
+    load, ~15 s each: the frame count and the tape's place stood still
+    (frames 3583 at byte 8957, 7463 at 20279, 11987 at 33494), four
+    status answers each said "paused" with CAPS on as before, and after
+    Back the load went on from there. All 4 files loaded (frame 16620,
+    355 s after CLOAD), and the pinball's attract mode showed.
+  - Sedoric 3 with room (K.B2 and DEMO.COM deleted: 315 sectors free), a
+    BASIC loop saving and loading 8 KB 30 times (SAVEO, LOAD; the
+    WD1793 busy 96% of the time on the host): all three pauses caught it
+    mid-command (Read Sector on track 11 or 20), its command, track and
+    sector frozen while paused. The loop ended MATCH 4096, the same
+    screen as the host's, and the image read back was the host's byte for
+    byte after the same loop (all 30 rounds, 2692 commands, no errors
+    there).
+  - No reset: the uptime grew through every status answer (687 s), no
+    boot, reset reason or panic in the console's log. The boot after
+    flashing came before the console was open: its reset reason wasn't
+    captured.
+  - A second run from the running machine (no before-Start check): the
+    same, 10 of 10, the image the host's again (uptime 1597 s). The
+    script puts the drives back and the Tape and Microdisc rows to Fast
+    and Off.
+  - The MaTouch: not connected, not run (`TODO.md`).
 - **Web status before Start (2026-11-22).** The drives section requests
   core status while the setup screen is open. Reading the CAPS byte then
   accessed unattached RAM. The core now reports CAPS off until RAM is

@@ -9,10 +9,13 @@ Microdisc, the web page's card and the original software's run: done
 
 ## Next work
 
-1. **Open and close setup while media are active.** On the MaTouch and Tab5,
-   check status JSON and CAPS before Start, while paused during tape playback
-   and during a Microdisc transfer. Verify resume completes the operation and
-   save UART reset reasons alongside the existing intermittent-reset follow-up.
+1. **Open and close setup while media are active, on the MaTouch.** The
+   Tab5's run passed (CLAUDE.md, Testing, 2026-11-30): repeat it on the
+   MaTouch, `tools/setuppause.py` with its setup screen's places (Model y
+   193, Tape y 253, Microdisc y 313, x 340 and 626, Start `t 850 532`, the
+   corner to find) and its UART console (opening it resets the board: the
+   status before Start then comes free). Save the UART's reset reasons
+   alongside the existing intermittent-reset follow-up.
 
 ## Conditional follow-up
 
