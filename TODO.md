@@ -9,13 +9,7 @@ Microdisc, the web page's card and the original software's run: done
 
 ## Next work
 
-1. **Turn the original-software pass into a small replay suite.** Use
-   `tools/tapesmoke.py` and `tools/disksmoke.py` to select one multi-stage TAP,
-   one slow real-time tape and one writable Sedoric disk. Record checkpoints
-   for both BASIC ROMs and verify save/reopen on a scratch disk without
-   committing archive media.
-
-2. **Open and close setup while media are active.** On the MaTouch and Tab5,
+1. **Open and close setup while media are active.** On the MaTouch and Tab5,
    check status JSON and CAPS before Start, while paused during tape playback
    and during a Microdisc transfer. Verify resume completes the operation and
    save UART reset reasons alongside the existing intermittent-reset follow-up.

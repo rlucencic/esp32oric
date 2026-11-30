@@ -121,6 +121,7 @@ bash -c '. ~/.espressif/tools/activate_idf_v5.5.6.sh >/dev/null 2>&1; idf.py bui
 | `tools/tapesmoke.py` | Every TAP in a folder through the host build (CLOAD"", fast or real time, keys typed): a summary (errors on the screen, a JAM, still or dark pictures), contact sheets of pictures over time |
 | `tools/loadertap.py` | A test tape whose loader reads CB1 itself (the ROM's routines copied to RAM) |
 | `tools/mkdisk.py` | A test disk the EPROM boots: its SYSTEM.DOS (a small 6502 assembler inside) runs the WD1793's commands and leaves their results at $0800 and on the screen; `--check` the tracks it wrote |
+| `tools/replay.py`, `tools/replays.json` | A few of the original-software run's titles as a suite (both BASIC ROMs, pictures at fixed frames and the run's facts against recorded references): `record`, `check` |
 | `tools/disksmoke.py` | Every MFM_DISK image in a folder booted through the host build with a Microdisc: commands, errors, pictures, a contact sheet |
 | `docs/oric-hardware.md` | The hardware research: memory map, VIA, AY, ULA and display, keyboard and NMI, cassette and TAP, Microdisc and MFM_DISK, reset; sources |
 | `roms/` | The ROMs (not in git; `roms/README.md` says where they come from) |
@@ -583,6 +584,29 @@ bash -c '. ~/.espressif/tools/activate_idf_v5.5.6.sh >/dev/null 2>&1; idf.py bui
   their tapes load at once (the tape routines byte for byte 1.1's). No
   fault of the emulator's found; typing follows the ROM's key table since.
   oric.org's files need an account there: not fetched.
+- **Replays** (`tools/replay.py`, 2026-11-29): `replay.py record` (the
+  references from a good build, into `~/Development/oric-dl/replays/ref`),
+  `replay.py check [name ...]` after a change (~2.5 s on the host). Each
+  title of `tools/replays.json` runs under BASIC 1.1 and 1.0 (an Oric-1),
+  its medium a copy checked by MD5 (oric-soft's files, not in git): Karate
+  (six files from one tape, fast: its title), Cobra (47 KB in real time,
+  ~17600 frames: the pinball's attract mode; on 1.0 its loader stops
+  after the third file, as on an Oric-1), Sedoric 3 on a scratch copy of
+  its disk (a line saved, the disk ejected and put back, LOAD, RUN; then a
+  new session from the written image: the line printed both times, no
+  controller errors), and the ULA's serial attributes from BASIC (paper and
+  ink a row, the flashing word shown at frame 3200 and gone at 3216,
+  double height, the alternate set). A picture compares exactly (one that
+  differs says how many of its 8 x 8 blocks do); the facts too: the files
+  loaded, the tape's place, the controller's commands, writes and errors,
+  the text screen; an `expect` must be a whole screen line. The host is
+  deterministic (a check of the recording build: all the same). Planted
+  faults, one at a time: a written sector's byte flipped (Sedoric's READ
+  FAULT, then ?FILE NOT FOUND), the tape's half bit 212 us (Cobra's
+  pictures), red and blue swapped (every title's pictures), flashing
+  ignored (the attributes' frame 3216): each caught; Karate loads through
+  the traps, so a real-time fault passes it. PLOT's rows start under the
+  status line (PLOT x,10 is row 11): the attributes poke one row below.
 - **The Microdisc** (2026-11-19, host): `tools/disksmoke.py` over
   oric-soft.bedroomlan.org's DISKS section (29 MFM_DISK images, all
   geometry 1): 22 boot without a controller error (Sedoric 2 and 3 to
@@ -678,7 +702,8 @@ bash -c '. ~/.espressif/tools/activate_idf_v5.5.6.sh >/dev/null 2>&1; idf.py bui
   17 from the Wayback Machine's 2024 captures; unpacked in `disks/`: 29
   MFM_DISK images) and 15 others; oric.org's 347 titles listed
   (`oricorg/titles.tsv`, nothing downloaded): `TODO.md`, original
-  software.
+  software. `replays/ref/`: the replays' references (`tools/replay.py`),
+  `replays/check/`: a check's pictures.
 - `roms/*.rom` here (not in git): `roms/README.md` (MAME's sets or
   oric-soft; the CRCs to check).
 

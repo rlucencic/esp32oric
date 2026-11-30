@@ -1,0 +1,91 @@
+{
+  "about": "tools/replay.py's titles: each under both BASIC ROMs, the media named by path under the media folder (~/Development/oric-dl: oric-soft.bedroomlan.org's files, not in git) and checked by MD5; the references are recorded from a good build into <media>/replays/ref",
+  "roms": {
+    "1.1": {
+      "rom": "basic11b.rom"
+    },
+    "1.0": {
+      "rom": "basic10.rom",
+      "model": "1"
+    }
+  },
+  "replays": [
+    {
+      "name": "karate",
+      "what": "a tape of six files, the last ones loaded by the first: its title animating (Atmos and Oric-1 alike)",
+      "source": "https://oric-soft.bedroomlan.org/files/TAPES/KARATE.zip",
+      "tape": "tapes/KARATE/KARATE",
+      "md5": "f09857e62a87c04926cce3c15b19ad41",
+      "runs": [
+        {
+          "type": "150:CLOAD\"\"\\n",
+          "frames": 8000,
+          "checkpoints": [
+            4000,
+            6000,
+            8000
+          ]
+        }
+      ]
+    },
+    {
+      "name": "cobra",
+      "what": "a 47 KB tape in real time: its loader's picture for ~17600 frames, then the pinball's attract mode on BASIC 1.1; on BASIC 1.0 the loader stops after its third file (an Atmos title), as on an Oric-1",
+      "source": "https://oric-soft.bedroomlan.org/files/TAPES/COBRA.zip",
+      "tape": "tapes/COBRA/COBRA",
+      "md5": "c6f20d19b5ea085812722f16ed777541",
+      "realtime": true,
+      "runs": [
+        {
+          "type": "150:CLOAD\"\"\\n",
+          "frames": 22000,
+          "checkpoints": [
+            10000,
+            18000,
+            22000
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sedoric",
+      "what": "a scratch copy of Sedoric 3's disk in A: (the Microdisc): a line saved, the disk ejected and put back, NEW, LOAD, RUN; then a new session from the written image, LOAD, RUN",
+      "source": "https://oric-soft.bedroomlan.org/files/DISKS/sedoric3.zip",
+      "disk": "disks/sedoric3/SEDORIC3.DSK",
+      "md5": "5e49d083844e7208e241a7e7d8add5c1",
+      "runs": [
+        {
+          "type": "400:\\n|600:10 PRINT \"ROUNDTRIP 4711\"\\n|900:SAVE \"RT\"\\n|1600:NEW\\n|1700:LOAD \"RT\"\\n|2100:RUN\\n",
+          "insert": "1300:0:;1400:0:{disk}",
+          "frames": 2500,
+          "checkpoints": [
+            2500
+          ],
+          "expect": "ROUNDTRIP 4711"
+        },
+        {
+          "type": "400:\\n|600:LOAD \"RT\"\\n|900:RUN\\n",
+          "frames": 1300,
+          "checkpoints": [
+            1300
+          ],
+          "expect": "ROUNDTRIP 4711"
+        }
+      ]
+    },
+    {
+      "name": "attributes",
+      "what": "no medium: BASIC pokes the ULA's serial attributes (paper and ink a row, flashing, double height, the alternate set); the flashing word shown at 3200 and hidden at 3216",
+      "runs": [
+        {
+          "type": "300:10 CLS:FOR I=0 TO 7:POKE #BBD0+40*I,16+I:POKE #BBD1+40*I,7-I:NEXT\\n|900:20 PLOT 3,10,\"FLASHING\":POKE #BB80+40*11+2,12\\n|1400:30 PLOT 3,12,\"DOUBLE HEIGHT\":POKE #BB80+40*13+2,10\\n|1900:35 PLOT 3,13,\"DOUBLE HEIGHT\":POKE #BB80+40*14+2,10\\n|2400:40 PLOT 3,15,\"ALTERNATE SET\":POKE #BB80+40*16+2,9\\n|2900:RUN\\n",
+          "frames": 3216,
+          "checkpoints": [
+            3200,
+            3216
+          ]
+        }
+      ]
+    }
+  ]
+}
