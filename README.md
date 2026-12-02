@@ -146,6 +146,7 @@ See [TODO.md](TODO.md) for proposed work and how to verify it.
 | [esp32mac3](https://github.com/rlucencic/esp32mac3) | Macintosh LC II and LC III |
 | [esp32msx](https://github.com/rlucencic/esp32msx) | MSX1 and MSX2 |
 | [esp32pc](https://github.com/rlucencic/esp32pc) | IBM PC/XT and PC/AT |
+| [esp32pcw](https://github.com/rlucencic/esp32pcw) | Amstrad PCW 8256 and 8512 |
 | [esp32ql](https://github.com/rlucencic/esp32ql) | Sinclair QL |
 | [esp32ste](https://github.com/rlucencic/esp32ste) | Atari STE |
 | [esp32xl](https://github.com/rlucencic/esp32xl) | Atari 800XL and 130XE |
