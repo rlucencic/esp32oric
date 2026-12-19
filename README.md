@@ -45,6 +45,9 @@ core, display, touch, SD card, sound output, keyboards, Wi-Fi and web interface.
 - **Web interface** for uploading, mounting, creating and downloading media
   at `http://oric-atmos.local`. The status page shows memory, video, sound,
   keyboard, cassette and disk-controller state.
+- **Debugger** for the 6502 (breakpoints, steps, memory, the screen) for the
+  [VS Code extension](https://github.com/rlucencic/esp32emu-vscode), on TCP
+  port 6502.
 
 <p align="center">
   <img alt="Two yellow circles on a blue background in the Atmos's HIRES mode" src="docs/images/atmos-hires.png" width="60%">

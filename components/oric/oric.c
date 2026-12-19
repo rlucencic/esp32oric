@@ -11,8 +11,10 @@
  * BASIC is there (MAP high); the Microdisc (microdisc.c) claims $0310-$031B
  * and pages its EPROM and the overlay RAM in.
  */
+#include <stdio.h>
 #include <string.h>
 #include "oric_internal.h"
+#include "emudbg.h"
 
 oric_t oric;
 
@@ -164,6 +166,66 @@ static void via_irq(via_t *v, bool on)
     }
 }
 
+/* ---- The debugger (emudbg.h) ---- */
+
+/* m6502_peek() in the pages without a pointer: the VIA's page $FF, BASIC
+ * behind the tape's traps
+ */
+static uint8_t peek_unmapped(const m6502_t *c, uint16_t a)
+{
+    (void)c;
+    return a >= 0xC000 && oric.basic_in && oric.rom ? oric.rom[a - 0xC000] : 0xFF;
+}
+
+/* RAM ($9800-$BFFF too: the picture is decoded again) and the overlay RAM
+ * when the Microdisc pages it in; the ROM, the EPROM and page 3 stay
+ */
+static void dbg_poke(void *ctx, uint32_t addr, uint8_t v)
+{
+    (void)ctx;
+    uint16_t a = (uint16_t)addr;
+    if (a < 0xC000) {
+        if ((a >> 8) != 0x03 && oric.ram[a] != v) {
+            oric.ram[a] = v;
+            if (a >= 0x9800) {
+                oric.screen_touched = 2;
+            }
+        }
+    } else if (oric.cpu.wr[a >> 8] && oric.cpu.wr[a >> 8] != s_sink) {
+        oric.cpu.wr[a >> 8][a & 0xFF] = v;
+    }
+}
+
+static emudbg_cpu_t s_dbg_cpus[] = {
+    { .name = "6502", .arch = &emudbg_arch_6502, .core = &oric.cpu, .poke = dbg_poke },
+};
+
+static void dbg_where(char *buf, size_t len)
+{
+    snprintf(buf, len, "frame %lu, line %d", (unsigned long)oric.frames, oric.line);
+}
+
+static void dbg_screen(int *width, int *height)
+{
+    *width = ORIC_SCREEN_WIDTH;
+    *height = ORIC_SCREEN_HEIGHT;
+}
+
+static void dbg_type(const char *text)
+{
+    (void)oric_type(text);
+}
+
+static emudbg_machine_t s_dbg = {
+    .cpus = s_dbg_cpus,
+    .cpu_count = 1,
+    .where = dbg_where,
+    .reset = oric_reset,
+    .screen = dbg_screen,
+    .render_line = oric_render_line_rgb565,
+    .type = dbg_type,
+};
+
 /* ---- Set up and reset ---- */
 
 bool oric_init(const oric_config_t *config)
@@ -178,6 +240,7 @@ bool oric_init(const oric_config_t *config)
     }
     const m6502_bus_t bus = { bus_read, bus_write, NULL, NULL };
     m6502_init(&oric.cpu, &bus);
+    oric.cpu.peek = peek_unmapped;
     oric.cpu.decimal = true;
     via_init(&oric.via, &oric.cpu.cycles);
     oric.via.cpu = &oric.cpu;
@@ -185,6 +248,8 @@ bool oric_init(const oric_config_t *config)
     oric.via.port_out = via_out;
     oric.via.irq_out = via_irq;
     oric_reset();
+    s_dbg.name = oric.cfg.model == ORIC_1 ? "Oric-1" : "Oric Atmos";
+    emudbg_set_machine(&s_dbg);
     return true;
 }
 

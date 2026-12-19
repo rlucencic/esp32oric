@@ -30,12 +30,15 @@
  *   ORIC_NEWDISK=<file.dsk>:<sides>:<tracks>  a blank disk made and put in A
  *   ORIC_DISK_LOG=1         the controller's commands
  *   ORIC_INSERT=<frame>:<drive>:<file.dsk>[;...]  a disk in (an empty name ejects)
+ *   ORIC_DEBUG=<port>       serve the debugger (esp32emu's docs/debugger.md) on
+ *                           127.0.0.1:<port> and run in real time
  */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "oric.h"
 #include "oric_internal.h"
+#include "emudbg.h"
 #include "m6502.h"
 
 static uint32_t s_frame;
@@ -353,6 +356,7 @@ int main(int argc, char **argv)
         }
     }
     bool tape_log = getenv("ORIC_TAPE_LOG") != NULL;
+    emudbg_host_run("ORIC_DEBUG", oric_run_frame, 50);
     int log_every = getenv("ORIC_LOG") ? atoi(getenv("ORIC_LOG")) : 0;
     int shots = getenv("ORIC_SHOTS") ? atoi(getenv("ORIC_SHOTS")) : 0;
     long nmi_at = getenv("ORIC_NMI") ? atol(getenv("ORIC_NMI")) : -1;
