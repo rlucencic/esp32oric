@@ -716,6 +716,18 @@ bash -c '. ~/.espressif/tools/activate_idf_v5.5.6.sh >/dev/null 2>&1; idf.py bui
   screen using ~5.5 KB of the main task's 16 KB. 50 frames a second, 100%
   speed, core 1 16-17% busy, core 0 4-10%.
 
+## Cartridges: none (2026-12-21)
+
+The Oric-1 and Atmos have no cartridge slot, and no ROM cartridge format
+exists for them. Their expansion port carries ROMDIS (an expansion
+device switches the internal ROM off) and MAP (it overlays the ROM and
+RAM in a timed cycle), which disk interfaces such as the Microdisc use
+(Oric service manual, cpcwiki.eu's scan); there's no circuit in the Oric
+to switch its ROM from software. A "cartridge" drive taking arbitrary
+ROM files would invent a format that never existed, so there is none;
+a ROM-board-like device would be emulated as that device, with its own
+documented memory map.
+
 ## Where things are (outside git, this PC)
 
 - `~/Development/oric-dl/`: the research downloads (`docs/`: the Atmos
