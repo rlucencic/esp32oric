@@ -21,15 +21,24 @@
 #include "oric_internal.h"
 
 static uint8_t s_control;
+static uint8_t s_jasmin_side, s_jasmin_drive;
+static bool s_jasmin_ovl, s_jasmin_rom;
 
 bool microdisc_claims(uint16_t a)
 {
-    return oric.disk_rom != NULL && (a & 0xFF) >= 0x10 && (a & 0xFF) < 0x1C;
+    if (oric.disk_rom == NULL) {
+        return false;
+    }
+    uint8_t lo = a & 0xFF;
+    if (oric.cfg.jasmin) {
+        return lo >= 0xF4;              /* Jasmin: $03F4-$03FF */
+    }
+    return lo >= 0x10 && lo < 0x1C;     /* Microdisc: $0310-$031B */
 }
 
 void microdisc_irq(void)
 {
-    if (fdc_intrq() && (s_control & 0x01)) {
+    if (fdc_intrq() && (oric.cfg.jasmin || (s_control & 0x01))) {
         oric.cpu.irq |= IRQ_FDC;
     } else {
         oric.cpu.irq &= ~IRQ_FDC;
@@ -38,6 +47,13 @@ void microdisc_irq(void)
 
 uint8_t microdisc_read(uint16_t a)
 {
+    if (oric.cfg.jasmin) {
+        uint8_t lo = a & 0xFF;
+        if (lo < 0xF8) {
+            return fdc_read(lo & 3);
+        }
+        return 0xFF;
+    }
     switch (a & 0x0C) {
     case 0x00:
         return fdc_read(a & 3);
@@ -51,6 +67,39 @@ uint8_t microdisc_read(uint16_t a)
 
 void microdisc_write(uint16_t a, uint8_t v)
 {
+    if (oric.cfg.jasmin) {
+        uint8_t lo = a & 0xFF;
+        if (lo < 0xF8) {
+            fdc_write(lo & 3, v);
+            return;
+        }
+        fdc_update(oric.cpu.cycles);
+        switch (lo) {
+        case 0xF8:
+            s_jasmin_side = v & 1;
+            fdc_select(s_jasmin_drive, s_jasmin_side);
+            break;
+        case 0xF9:
+            fdc_reset();
+            microdisc_irq();
+            break;
+        case 0xFA:
+            s_jasmin_ovl = (v & 1) != 0;
+            oric_map_high();
+            break;
+        case 0xFB:
+            s_jasmin_rom = (v & 1) != 0;
+            oric_map_high();
+            break;
+        case 0xFC: case 0xFD: case 0xFE: case 0xFF:
+            if (v & 1) {
+                s_jasmin_drive = (uint8_t)(lo - 0xFC);
+                fdc_select(s_jasmin_drive, s_jasmin_side);
+            }
+            break;
+        }
+        return;
+    }
     switch (a & 0x0C) {
     case 0x00:
         fdc_write(a & 3, v);
@@ -71,10 +120,32 @@ void microdisc_write(uint16_t a, uint8_t v)
     }
 }
 
-/* $C000-$FFFF as the control register pages it (with a Microdisc) */
+/* $C000-$FFFF as the control register pages it (Microdisc or Jasmin) */
 bool microdisc_map(void)
 {
-    if (oric.disk_rom == NULL || (s_control & 0x02)) {
+    if (oric.disk_rom == NULL) {
+        return false;
+    }
+    if (oric.cfg.jasmin) {
+        if (!s_jasmin_ovl && !s_jasmin_rom) {
+            return false;               /* plain BASIC */
+        }
+        for (int p = 0xC0; p < 0x100; p++) {
+            uint8_t *ram = oric.ram + p * 256;
+            if (p >= 0xF8 && s_jasmin_rom) {
+                oric.cpu.rd[p] = (uint8_t *)oric.disk_rom + (p - 0xF8) * 256;
+                oric.cpu.wr[p] = oric_sink();
+            } else if (s_jasmin_ovl) {
+                oric.cpu.rd[p] = ram;
+                oric.cpu.wr[p] = ram;
+            } else {
+                oric.cpu.rd[p] = (uint8_t *)oric.rom + (p - 0xC0) * 256;
+                oric.cpu.wr[p] = oric_sink();
+            }
+        }
+        return true;
+    }
+    if (s_control & 0x02) {
         return false;                   /* BASIC */
     }
     for (int p = 0xC0; p < 0x100; p++) {
@@ -98,6 +169,10 @@ uint8_t microdisc_control(void)
 void microdisc_reset(void)
 {
     s_control = 0;
+    s_jasmin_side = 0;
+    s_jasmin_drive = 0;
+    s_jasmin_ovl = false;
+    s_jasmin_rom = true;
     fdc_reset();
     microdisc_irq();
 }

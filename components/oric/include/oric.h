@@ -30,7 +30,8 @@ typedef enum { ORIC_ATMOS, ORIC_1 } oric_model_t;
 typedef struct {
     oric_model_t model;
     const uint8_t *rom;         /* ORIC_ROM_SIZE bytes: BASIC 1.1 (Atmos) or 1.0 (Oric-1) */
-    const uint8_t *disk_rom;    /* ORIC_DISK_ROM_SIZE bytes: the Microdisc's EPROM; NULL: no Microdisc */
+    const uint8_t *disk_rom;    /* Microdisc (8 KB) or Jasmin (2 KB) EPROM; NULL: none */
+    bool jasmin;                /* true: Jasmin controller ($03F4-$03FF, 2 KB ROM); false: Microdisc */
     uint8_t *ram;               /* ORIC_RAM_SIZE bytes */
 } oric_config_t;
 
