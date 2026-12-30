@@ -43,12 +43,15 @@
 enum { MODE_50HZ = 0x02, MODE_HIRES = 0x04 };
 
 /* The 6502's IRQ line: a bit a source */
-enum { IRQ_VIA = 0x01, IRQ_FDC = 0x02 };
+enum { IRQ_VIA = 0x01, IRQ_FDC = 0x02, IRQ_VIA2 = 0x04 };
 
 typedef struct {
     oric_config_t cfg;
     m6502_t cpu;
     via_t via;
+    via_t via2;                         /* Telestrat: second 6522 VIA at $0320-$032F */
+    uint8_t tele_bank;                  /* Telestrat: 16 KB bank at $C000-$FFFF (0-7, reset 7) */
+    uint8_t acia_cmd, acia_ctrl;        /* Telestrat: 6551 ACIA at $031C-$031F */
     uint8_t *ram;
     const uint8_t *rom;
     const uint8_t *disk_rom;            /* the Microdisc's EPROM (NULL: no Microdisc) */

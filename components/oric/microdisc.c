@@ -26,10 +26,13 @@ static bool s_jasmin_ovl, s_jasmin_rom;
 
 bool microdisc_claims(uint16_t a)
 {
+    uint8_t lo = a & 0xFF;
+    if (oric.cfg.model == ORIC_TELESTRAT) {
+        return lo >= 0x10 && lo < 0x1C; /* Telestrat built-in Microdisc FDC */
+    }
     if (oric.disk_rom == NULL) {
         return false;
     }
-    uint8_t lo = a & 0xFF;
     if (oric.cfg.jasmin) {
         return lo >= 0xF4;              /* Jasmin: $03F4-$03FF */
     }

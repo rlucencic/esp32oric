@@ -19,6 +19,7 @@
 oric_t oric;
 
 static uint8_t s_sink[256];             /* writes to the ROM go here: lost */
+static uint8_t s_open[256];             /* unpopulated Telestrat ROM bank ($FF) */
 
 /* ---- Memory map ---- */
 
@@ -52,9 +53,35 @@ void oric_map_memory(void)
     oric_map_high();
 }
 
-/* $C000-$FFFF: BASIC, or what the Microdisc pages in */
+/* $C000-$FFFF: BASIC, Telestrat 8x16 KB banks, or what the Microdisc pages in */
 void oric_map_high(void)
 {
+    if (oric.cfg.model == ORIC_TELESTRAT) {
+        uint8_t b = oric.tele_bank & 7;
+        const uint8_t *rom_bank = oric.cfg.telestrat_banks[b];
+        if (b == 7 && !rom_bank) {
+            rom_bank = oric.rom;
+        }
+        oric.basic_in = (b == 7);
+        for (int p = 0xC0; p < 0x100; p++) {
+            uint32_t off = (uint32_t)(p - 0xC0) * 256;
+            if (rom_bank) {
+                oric.cpu.rd[p] = (uint8_t *)rom_bank + off;
+                oric.cpu.wr[p] = s_sink;
+            } else if (b == 0) {
+                oric.cpu.rd[p] = oric.ram + 0xC000 + off;
+                oric.cpu.wr[p] = oric.ram + 0xC000 + off;
+            } else if (b >= 1 && b <= 4 && oric.cfg.telestrat_ram) {
+                uint8_t *bank_ram = oric.cfg.telestrat_ram + (uint32_t)(b - 1) * 0x4000u + off;
+                oric.cpu.rd[p] = bank_ram;
+                oric.cpu.wr[p] = bank_ram;
+            } else {
+                oric.cpu.rd[p] = s_open;
+                oric.cpu.wr[p] = s_sink;
+            }
+        }
+        return;
+    }
     oric.basic_in = !microdisc_map();
     if (oric.basic_in) {
         for (int p = 0xC0; p < 0x100; p++) {
@@ -69,6 +96,20 @@ void oric_map_high(void)
 static uint8_t bus_read(void *ctx, uint16_t a)
 {
     if ((a & 0xFF00) == 0x0300) {
+        if (oric.cfg.model == ORIC_TELESTRAT) {
+            uint8_t lo = a & 0xFF;
+            if (lo >= 0x20 && lo <= 0x2F) {
+                return via_read(&oric.via2, lo & 0x0F);
+            }
+            if (lo >= 0x1C && lo <= 0x1F) {
+                switch (lo & 3) {
+                case 0: return 0x00;            /* ACIA 6551 data */
+                case 1: return 0x10;            /* ACIA status: TDRE ready */
+                case 2: return oric.acia_cmd;
+                case 3: return oric.acia_ctrl;
+                }
+            }
+        }
         if (microdisc_claims(a)) {
             return microdisc_read(a);
         }
@@ -90,6 +131,18 @@ static void bus_write(void *ctx, uint16_t a, uint8_t v)
     oric_host_write(a, v);
 #endif
     if ((a & 0xFF00) == 0x0300) {
+        if (oric.cfg.model == ORIC_TELESTRAT) {
+            uint8_t lo = a & 0xFF;
+            if (lo >= 0x20 && lo <= 0x2F) {
+                via_write(&oric.via2, lo & 0x0F, v);
+                return;
+            }
+            if (lo >= 0x1C && lo <= 0x1F) {
+                if ((lo & 3) == 2) oric.acia_cmd = v;
+                else if ((lo & 3) == 3) oric.acia_ctrl = v;
+                return;
+            }
+        }
         if (microdisc_claims(a)) {
             microdisc_write(a, v);
             return;
@@ -166,6 +219,34 @@ static void via_irq(via_t *v, bool on)
     }
 }
 
+static uint8_t via2_in(via_t *v, int port)
+{
+    (void)v;
+    return port == 0 ? (uint8_t)((oric.tele_bank & 7) | 0xF8) : 0xFF;
+}
+
+static void via2_out(via_t *v, int port)
+{
+    if (port == 0) {
+        /* Floating input bits pull up to 1 (bank 7 at reset) */
+        uint8_t bank = (uint8_t)((v->ddra & v->ora) | (~v->ddra & 7)) & 7;
+        if (bank != oric.tele_bank) {
+            oric.tele_bank = bank;
+            oric_map_high();
+        }
+    }
+}
+
+static void via2_irq(via_t *v, bool on)
+{
+    (void)v;
+    if (on) {
+        oric.cpu.irq |= IRQ_VIA2;
+    } else {
+        oric.cpu.irq &= ~IRQ_VIA2;
+    }
+}
+
 /* ---- The debugger (emudbg.h) ---- */
 
 /* m6502_peek() in the pages without a pointer: the VIA's page $FF, BASIC
@@ -231,6 +312,7 @@ static emudbg_machine_t s_dbg = {
 bool oric_init(const oric_config_t *config)
 {
     memset(&oric, 0, sizeof(oric));
+    memset(s_open, 0xFF, sizeof(s_open));
     oric.cfg = *config;
     oric.ram = config->ram;
     oric.rom = config->rom;
@@ -247,8 +329,14 @@ bool oric_init(const oric_config_t *config)
     oric.via.port_in = via_in;
     oric.via.port_out = via_out;
     oric.via.irq_out = via_irq;
+    via_init(&oric.via2, &oric.cpu.cycles);
+    oric.via2.cpu = &oric.cpu;
+    oric.via2.port_in = via2_in;
+    oric.via2.port_out = via2_out;
+    oric.via2.irq_out = via2_irq;
     oric_reset();
-    s_dbg.name = oric.cfg.model == ORIC_1 ? "Oric-1" : "Oric Atmos";
+    s_dbg.name = oric.cfg.model == ORIC_1 ? "Oric-1" :
+                 oric.cfg.model == ORIC_TELESTRAT ? "Oric Telestrat" : "Oric Atmos";
     emudbg_set_machine(&s_dbg);
     return true;
 }
@@ -286,6 +374,12 @@ void oric_reset(void)
     oric.motor = false;
     tape_reset();
     via_reset(&oric.via);
+    via_reset(&oric.via2);
+    oric.tele_bank = 7;
+    oric.acia_cmd = oric.acia_ctrl = 0;
+    if (oric.cfg.telestrat_ram) {
+        memset(oric.cfg.telestrat_ram, 0, 4 * 0x4000u);
+    }
     microdisc_reset();                  /* (its EPROM paged in: the RESET vector) */
     oric_map_memory();
     m6502_reset(&oric.cpu);
@@ -307,6 +401,9 @@ void oric_nmi(void)
 static uint64_t next_event(void)
 {
     uint64_t ev = oric.via.next_event < tape_edge_at ? oric.via.next_event : tape_edge_at;
+    if (oric.cfg.model == ORIC_TELESTRAT && oric.via2.next_event < ev) {
+        ev = oric.via2.next_event;
+    }
     return fdc_event_at < ev ? fdc_event_at : ev;
 }
 
@@ -326,6 +423,9 @@ static void run_to(uint64_t t)
             tape_sync(c->cycles);
             if (c->cycles >= oric.via.next_event) {
                 via_update(&oric.via);
+            }
+            if (oric.cfg.model == ORIC_TELESTRAT && c->cycles >= oric.via2.next_event) {
+                via_update(&oric.via2);
             }
             if (c->cycles >= fdc_event_at) {
                 fdc_update(c->cycles);

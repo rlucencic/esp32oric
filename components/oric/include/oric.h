@@ -25,14 +25,16 @@
 /* Sound: 16-bit stereo (the Oric's is mono: both sides the same) */
 #define ORIC_AUDIO_HZ           31250
 
-typedef enum { ORIC_ATMOS, ORIC_1 } oric_model_t;
+typedef enum { ORIC_ATMOS, ORIC_1, ORIC_TELESTRAT } oric_model_t;
 
 typedef struct {
     oric_model_t model;
-    const uint8_t *rom;         /* ORIC_ROM_SIZE bytes: BASIC 1.1 (Atmos) or 1.0 (Oric-1) */
+    const uint8_t *rom;         /* ORIC_ROM_SIZE bytes: BASIC 1.1 (Atmos), 1.0 (Oric-1), or Telemon 2.4 (Telestrat) */
     const uint8_t *disk_rom;    /* Microdisc (8 KB) or Jasmin (2 KB) EPROM; NULL: none */
     bool jasmin;                /* true: Jasmin controller ($03F4-$03FF, 2 KB ROM); false: Microdisc */
     uint8_t *ram;               /* ORIC_RAM_SIZE bytes */
+    const uint8_t *telestrat_banks[8];  /* Telestrat: optional 16 KB ROM banks (7=Telemon, 6=Hyper-BASIC, 5=Tele-Ass, 3=Telematic) */
+    uint8_t *telestrat_ram;     /* Telestrat: optional 4 x 16 KB (64 KB) banked RAM for banks 1-4 */
 } oric_config_t;
 
 bool oric_init(const oric_config_t *config);
